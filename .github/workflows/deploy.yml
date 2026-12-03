@@ -61,6 +61,7 @@ jobs:
           type=sha,prefix={{branch}}-
           type=semver,pattern={{version}}
           type=raw,value=latest
+          type=sha,format=long,prefix=sha-
 
     - name: Build and push Docker image
       uses: docker/build-push-action@v5
@@ -79,7 +80,7 @@ jobs:
     env:
       PROJECT_NAME: monstermemory
       APP_DOMAIN: ${{ vars.APP_DOMAIN || 'monstermemory-2.meimberg.io' }}
-      DOCKER_IMAGE: ghcr.io/${{ github.repository }}:latest
+      DOCKER_IMAGE: ghcr.io/${{ github.repository }}:sha-${{ github.sha }}
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     
     steps:
