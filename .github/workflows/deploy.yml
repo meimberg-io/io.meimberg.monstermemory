@@ -3,6 +3,9 @@ name: Build and Push Monstermemory
 on:
   push:
     branches: [ main, master ]
+  schedule:
+    - cron: '47 5 * * 0'
+  workflow_dispatch:
 
 env:
   REGISTRY: ghcr.io
@@ -62,6 +65,8 @@ jobs:
     - name: Build and push Docker image
       uses: docker/build-push-action@v5
       with:
+        pull: true
+        no-cache: ${{ github.event_name == 'schedule' }}
         context: .
         push: true
         tags: ${{ steps.meta.outputs.tags }}
@@ -70,7 +75,7 @@ jobs:
   deploy:
     needs: build-and-push
     runs-on: ubuntu-latest
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    if: (github.event_name == 'push' || github.event_name == 'schedule') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
     env:
       PROJECT_NAME: monstermemory
       APP_DOMAIN: ${{ vars.APP_DOMAIN || 'monstermemory-2.meimberg.io' }}
