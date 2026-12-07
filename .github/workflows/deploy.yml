@@ -1,11 +1,18 @@
 name: Build and Push Monstermemory
 
 on:
+  pull_request:
   push:
     branches: [ main, master ]
   schedule:
     - cron: '47 5 * * 0'
   workflow_dispatch:
+
+# Deploys run one at a time: two merges in a row must not deploy side by side. A pull request has a group of
+# its own, and a newer run of it cancels the older one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   REGISTRY: ghcr.io
@@ -48,6 +55,7 @@ jobs:
       uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
     - name: Log in to Container Registry
+      if: github.event_name != 'pull_request'
       uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
       with:
         registry: ${{ env.REGISTRY }}
@@ -55,6 +63,7 @@ jobs:
         password: ${{ secrets.GITHUB_TOKEN }}
 
     - name: Extract metadata
+      if: github.event_name != 'pull_request'
       id: meta
       uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
       with:
@@ -72,7 +81,7 @@ jobs:
         pull: true
         no-cache: ${{ github.event_name == 'schedule' }}
         context: .
-        push: true
+        push: ${{ github.event_name != 'pull_request' }}
         tags: ${{ steps.meta.outputs.tags }}
         labels: ${{ steps.meta.outputs.labels }}
 
@@ -148,6 +157,7 @@ jobs:
 
   trivy:
     needs: build-and-push
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
